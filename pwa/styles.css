@@ -520,12 +520,17 @@ th {
   font-size: 11px;
 }
 
-.score-cell {
-  color: var(--green-dark);
+.test-score-cell {
+  color: var(--amber);
   font-weight: 700;
 }
 
-.score-cell small {
+.study-duration-cell {
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.test-score-cell small {
   margin-left: 3px;
 }
 
@@ -541,6 +546,35 @@ th {
 .icon-button:hover {
   border-color: var(--red);
   color: var(--red);
+}
+
+.record-edit-input {
+  width: 82px;
+  min-height: 34px;
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper);
+  font: inherit;
+  font-size: 12px;
+}
+
+.record-edit-input.test-score-cell {
+  color: var(--amber);
+}
+
+.record-edit-input.study-duration-cell {
+  color: var(--blue);
+}
+
+.record-edit-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.record-edit-button:hover {
+  border-color: var(--green);
+  color: var(--green);
 }
 
 .score-summary,

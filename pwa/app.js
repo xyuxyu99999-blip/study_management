@@ -7,6 +7,8 @@ const state = {
   studyPeriod: "daily",
   studyDate: new Date(),
   selectedTest: "all",
+  editingTestId: null,
+  editingStudyId: null,
   editingTodoId: null,
   data: loadData(),
   settings: loadSettings(),
@@ -185,8 +187,15 @@ function renderTests() {
       <tr>
         <td>${escapeHtml(record.exam)}</td>
         <td>${escapeHtml(record.subject)}</td>
-        <td class="score-cell">${escapeHtml(record.score)}<small>点</small></td>
-        <td><button class="icon-button" type="button" data-delete-test="${escapeHtml(record.id)}" aria-label="記録を削除">削除</button></td>
+        ${state.editingTestId === record.id
+          ? `<td><input class="record-edit-input test-score-cell" type="number" name="score" min="0" max="100" step="1" value="${escapeHtml(record.score)}" form="edit-test-${escapeHtml(record.id)}" required aria-label="点数"></td>
+             <td><form id="edit-test-${escapeHtml(record.id)}" data-edit-test-form data-record-id="${escapeHtml(record.id)}" class="record-edit-actions">
+               <button class="icon-button" type="submit">保存</button>
+               <button class="icon-button" type="button" data-cancel-test-edit="${escapeHtml(record.id)}">取消</button>
+             </form></td>`
+          : `<td class="test-score-cell">${escapeHtml(record.score)}<small>点</small></td>
+             <td><button class="icon-button record-edit-button" type="button" data-edit-test="${escapeHtml(record.id)}" aria-label="点数を編集">編集</button>
+                 <button class="icon-button" type="button" data-delete-test="${escapeHtml(record.id)}" aria-label="記録を削除">削除</button></td>`}
       </tr>`).join("")
     : '<tr><td colspan="4" class="empty-state">テスト記録はまだありません。</td></tr>';
 }
@@ -288,8 +297,15 @@ function renderStudy() {
       <tr>
         <td>${formatDate(record.date)}</td>
         <td>${escapeHtml(record.subject || "—")}</td>
-        <td class="score-cell">${formatStudyDuration(Number(record.minutes))}</td>
-        <td><button class="icon-button" type="button" data-delete-study="${escapeHtml(record.id)}" aria-label="勉強時間の記録を削除">削除</button></td>
+        ${state.editingStudyId === record.id
+          ? `<td><input class="record-edit-input study-duration-cell" type="number" name="minutes" min="1" max="1440" step="1" value="${escapeHtml(record.minutes)}" form="edit-study-${escapeHtml(record.id)}" required aria-label="勉強時間（分）"></td>
+             <td><form id="edit-study-${escapeHtml(record.id)}" data-edit-study-form data-record-id="${escapeHtml(record.id)}" class="record-edit-actions">
+               <button class="icon-button" type="submit">保存</button>
+               <button class="icon-button" type="button" data-cancel-study-edit="${escapeHtml(record.id)}">取消</button>
+             </form></td>`
+          : `<td class="study-duration-cell">${formatStudyDuration(Number(record.minutes))}</td>
+             <td><button class="icon-button record-edit-button" type="button" data-edit-study="${escapeHtml(record.id)}" aria-label="勉強時間を編集">編集</button>
+                 <button class="icon-button" type="button" data-delete-study="${escapeHtml(record.id)}" aria-label="勉強時間の記録を削除">削除</button></td>`}
       </tr>`).join("")
     : '<tr><td colspan="4" class="empty-state">勉強時間の記録はまだありません。</td></tr>';
 }
@@ -673,6 +689,32 @@ document.querySelector("#todo-form").addEventListener("submit", (event) => {
 });
 
 document.addEventListener("submit", (event) => {
+  const testForm = event.target.closest("[data-edit-test-form]");
+  if (testForm) {
+    event.preventDefault();
+    const record = state.data.testResults.find((item) => item.id === testForm.dataset.recordId && !item.deletedAt);
+    const score = Number(new FormData(testForm).get("score"));
+    if (!record || !Number.isInteger(score) || score < 0 || score > 100) return;
+    record.score = score;
+    record.updatedAt = new Date().toISOString();
+    state.editingTestId = null;
+    persistAndRender();
+    return;
+  }
+
+  const studyForm = event.target.closest("[data-edit-study-form]");
+  if (studyForm) {
+    event.preventDefault();
+    const record = state.data.studyRecords.find((item) => item.id === studyForm.dataset.recordId && !item.deletedAt);
+    const minutes = Number(new FormData(studyForm).get("minutes"));
+    if (!record || !Number.isInteger(minutes) || minutes < 1 || minutes > 1440) return;
+    record.minutes = minutes;
+    record.updatedAt = new Date().toISOString();
+    state.editingStudyId = null;
+    persistAndRender();
+    return;
+  }
+
   const formElement = event.target.closest("[data-edit-todo-form]");
   if (!formElement) return;
   event.preventDefault();
@@ -703,8 +745,32 @@ document.addEventListener("click", (event) => {
   const testId = event.target.closest("[data-delete-test]")?.dataset.deleteTest;
   const studyId = event.target.closest("[data-delete-study]")?.dataset.deleteStudy;
   const todoId = event.target.closest("[data-delete-todo]")?.dataset.deleteTodo;
+  const editTestId = event.target.closest("[data-edit-test]")?.dataset.editTest;
+  const cancelTestId = event.target.closest("[data-cancel-test-edit]")?.dataset.cancelTestEdit;
+  const editStudyId = event.target.closest("[data-edit-study]")?.dataset.editStudy;
+  const cancelStudyId = event.target.closest("[data-cancel-study-edit]")?.dataset.cancelStudyEdit;
   const editTodoId = event.target.closest("[data-edit-todo]")?.dataset.editTodo;
   const cancelTodoId = event.target.closest("[data-cancel-todo-edit]")?.dataset.cancelTodoEdit;
+  if (editTestId) {
+    state.editingTestId = editTestId;
+    renderTests();
+    return;
+  }
+  if (cancelTestId) {
+    state.editingTestId = null;
+    renderTests();
+    return;
+  }
+  if (editStudyId) {
+    state.editingStudyId = editStudyId;
+    renderStudy();
+    return;
+  }
+  if (cancelStudyId) {
+    state.editingStudyId = null;
+    renderStudy();
+    return;
+  }
   if (editTodoId) {
     state.editingTodoId = editTodoId;
     renderTodos();
