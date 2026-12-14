@@ -1,0 +1,5 @@
+services:
+  - type: web
+    name: study-management
+    runtime: static
+    staticPublishPath: .
