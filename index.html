@@ -84,7 +84,7 @@
               </div>
               <div class="form-row">
                 <label>平均点（任意）<input name="averageScore" type="number" min="0" max="1000" step="0.1" placeholder="例：65"></label>
-                <label>満点（任意）<input name="fullScore" type="number" min="1" max="1000" step="1" placeholder="例：100"></label>
+                <label>満点（任意）<input name="fullScore" type="number" min="1" max="1000" step="1" value="100" placeholder="例：100"></label>
               </div>
               <button class="primary-button" type="submit">記録する <span aria-hidden="true">＋</span></button>
             </form>
@@ -263,9 +263,10 @@
             <section class="content-section settings-section">
               <div class="section-heading"><div><p class="eyebrow">UPDATE HISTORY</p><h2>アップデート履歴</h2></div></div>
               <ol class="update-history">
-                <li><time datetime="2026-12-20">2026-12-20</time><div>
+                <li><time datetime="2026-12-21">2026-12-21</time><div>
                   <strong>テスト記録に偏差値を追加</strong>
-                  <span>平均点と満点を入力した目安計算、およびテスト名と教科ごとの点数分布から偏差値を表示しました</span>
+                  <span>平均値からテスト名と教科ごとの偏差値を表示できるようにしました(満点を100点を初期値とした目安計算です)
+                  </span>
                 </div></li>
                 <li><time datetime="2026-11-16">2026-12-14</time><div>
                   <strong>編集可能部分の追加</strong>

@@ -538,6 +538,7 @@ th {
   color: var(--blue);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .icon-button {
