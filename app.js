@@ -98,6 +98,37 @@ function activeRecords(collection) {
   return state.data[collection].filter((record) => !record.deletedAt);
 }
 
+function calculateDeviation(record, records) {
+  const averageScore = Number(record.averageScore);
+  const fullScore = Number(record.fullScore);
+  const score = Number(record.score);
+  if (
+    Number.isFinite(averageScore) &&
+    Number.isFinite(fullScore) &&
+    averageScore >= 0 &&
+    fullScore > averageScore
+  ) {
+    return 50 + (10 * (score - averageScore) / (fullScore - averageScore));
+  }
+
+  const exam = String(record.exam || "").trim();
+  const subject = String(record.subject || "").trim();
+  const scores = records
+    .filter((item) =>
+      String(item.exam || "").trim() === exam &&
+      String(item.subject || "").trim() === subject
+    )
+    .map((item) => Number(item.score))
+    .filter(Number.isFinite);
+  if (scores.length < 2) return 50;
+
+  const mean = scores.reduce((sum, score) => sum + score, 0) / scores.length;
+  const variance = scores.reduce((sum, score) => sum + ((score - mean) ** 2), 0) / scores.length;
+  const standardDeviation = Math.sqrt(variance);
+  if (standardDeviation === 0) return 50;
+  return 50 + (10 * (Number(record.score) - mean) / standardDeviation);
+}
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
@@ -181,6 +212,12 @@ function renderTests() {
     ? `${(scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(1)}点`
     : "--";
   document.querySelector("#test-high").textContent = scores.length ? `${Math.max(...scores)}点` : "--";
+  const deviationValues = visibleTests
+    .map((record) => calculateDeviation(record, visibleTests))
+    .filter(Number.isFinite);
+  document.querySelector("#test-deviation-average").textContent = deviationValues.length
+    ? `${(deviationValues.reduce((sum, value) => sum + value, 0) / deviationValues.length).toFixed(1)}`
+    : "--";
 
   document.querySelector("#test-results").innerHTML = visibleTests.length
     ? visibleTests.map((record) => `
@@ -189,15 +226,17 @@ function renderTests() {
         <td>${escapeHtml(record.subject)}</td>
         ${state.editingTestId === record.id
           ? `<td><input class="record-edit-input test-score-cell" type="number" name="score" min="0" max="100" step="1" value="${escapeHtml(record.score)}" form="edit-test-${escapeHtml(record.id)}" required aria-label="点数"></td>
+             <td class="test-deviation-cell">${calculateDeviation(record, visibleTests).toFixed(1)}</td>
              <td><form id="edit-test-${escapeHtml(record.id)}" data-edit-test-form data-record-id="${escapeHtml(record.id)}" class="record-edit-actions">
                <button class="icon-button" type="submit">保存</button>
                <button class="icon-button" type="button" data-cancel-test-edit="${escapeHtml(record.id)}">取消</button>
              </form></td>`
           : `<td class="test-score-cell">${escapeHtml(record.score)}<small>点</small></td>
+             <td class="test-deviation-cell">${calculateDeviation(record, visibleTests).toFixed(1)}</td>
              <td><button class="icon-button record-edit-button" type="button" data-edit-test="${escapeHtml(record.id)}" aria-label="点数を編集">編集</button>
                  <button class="icon-button" type="button" data-delete-test="${escapeHtml(record.id)}" aria-label="記録を削除">削除</button></td>`}
       </tr>`).join("")
-    : '<tr><td colspan="4" class="empty-state">テスト記録はまだありません。</td></tr>';
+    : '<tr><td colspan="5" class="empty-state">テスト記録はまだありません。</td></tr>';
 }
 
 function dateKey(year, month, day) {
@@ -516,7 +555,16 @@ function exportCsv(collection) {
   let csv;
   let filename;
   if (collection === "testResults") {
-    csv = ["テスト,教科,点数", ...records.map((item) => [item.exam, item.subject, item.score].map(csvEscape).join(","))].join("\r\n");
+    csv = ["テスト,教科,点数,平均点,満点,偏差値", ...records.map((item) =>
+      [
+        item.exam,
+        item.subject,
+        item.score,
+        item.averageScore ?? "",
+        item.fullScore ?? "",
+        calculateDeviation(item, records).toFixed(1),
+      ].map(csvEscape).join(",")
+    )].join("\r\n");
     filename = "test_results.csv";
   } else if (collection === "studyRecords") {
     csv = ["date,subject,minutes", ...records.map((item) => [item.date, item.subject, item.minutes].map(csvEscape).join(","))].join("\r\n");
@@ -572,11 +620,19 @@ async function importCsv(file, collection) {
   const imported = records.map((record) => {
     if (collection === "testResults") {
       const score = Number(record["点数"] ?? record.score);
+      const averageScore = Number(record["平均点"] ?? record.averageScore);
+      const fullScore = Number(record["満点"] ?? record.fullScore);
       if (!record["教科"] && !record.subject) return null;
       return createRecord({
         exam: record["テスト"] ?? record.exam ?? "",
         subject: record["教科"] ?? record.subject ?? "",
         score: Number.isFinite(score) ? score : 0,
+        averageScore: record["平均点"] !== undefined || record.averageScore !== undefined
+          ? (Number.isFinite(averageScore) ? averageScore : null)
+          : null,
+        fullScore: record["満点"] !== undefined || record.fullScore !== undefined
+          ? (Number.isFinite(fullScore) ? fullScore : null)
+          : null,
       });
     }
     if (collection === "studyRecords") {
@@ -620,10 +676,16 @@ document.querySelector("#test-form").addEventListener("submit", (event) => {
   const form = new FormData(event.currentTarget);
   const subject = String(form.get("subject") || "").trim();
   if (!subject) return;
+  const averageScoreValue = String(form.get("averageScore") || "").trim();
+  const fullScoreValue = String(form.get("fullScore") || "").trim();
+  const averageScore = averageScoreValue === "" ? null : Number(averageScoreValue);
+  const fullScore = fullScoreValue === "" ? null : Number(fullScoreValue);
   state.data.testResults.push(createRecord({
     exam: String(form.get("exam") || "").trim(),
     subject,
     score: Number(form.get("score")),
+    averageScore: Number.isFinite(averageScore) ? averageScore : null,
+    fullScore: Number.isFinite(fullScore) ? fullScore : null,
   }));
   event.currentTarget.reset();
   persistAndRender();

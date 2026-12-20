@@ -1,9 +1,9 @@
-const CACHE_NAME = "study-desk-shell-v8";
+const CACHE_NAME = "study-desk-shell-v10";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=6",
-  "./app.js?v=6",
+  "./styles.css?v=8",
+  "./app.js?v=8",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",

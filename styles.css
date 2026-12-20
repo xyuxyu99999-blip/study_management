@@ -534,6 +534,12 @@ th {
   margin-left: 3px;
 }
 
+.test-deviation-cell {
+  color: var(--blue);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .icon-button {
   padding: 6px 8px;
   border: 1px solid var(--line);

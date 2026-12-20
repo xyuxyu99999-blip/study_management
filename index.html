@@ -10,7 +10,7 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="./icon.svg">
-    <link rel="stylesheet" href="./styles.css?v=6">
+    <link rel="stylesheet" href="./styles.css?v=8">
     <title>Study Desk</title>
   </head>
   <body>
@@ -82,6 +82,10 @@
                 <label>教科<input name="subject" type="text" placeholder="例：数学II" required></label>
                 <label>点数<input name="score" type="number" min="0" max="100" step="1" value="0" required></label>
               </div>
+              <div class="form-row">
+                <label>平均点（任意）<input name="averageScore" type="number" min="0" max="1000" step="0.1" placeholder="例：65"></label>
+                <label>満点（任意）<input name="fullScore" type="number" min="1" max="1000" step="1" placeholder="例：100"></label>
+              </div>
               <button class="primary-button" type="submit">記録する <span aria-hidden="true">＋</span></button>
             </form>
             <section class="content-section">
@@ -93,10 +97,11 @@
                 <div><span>記録数</span><strong id="test-count">0件</strong></div>
                 <div><span id="test-average-label">平均点</span><strong id="test-average">--</strong></div>
                 <div><span>最高点</span><strong id="test-high">--</strong></div>
+                <div><span>平均偏差値</span><strong id="test-deviation-average">--</strong></div>
               </div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>テスト</th><th>教科</th><th>点数</th><th><span class="visually-hidden">操作</span></th></tr></thead>
+                  <thead><tr><th>テスト</th><th>教科</th><th>点数</th><th>偏差値</th><th><span class="visually-hidden">操作</span></th></tr></thead>
                   <tbody id="test-results"></tbody>
                 </table>
               </div>
@@ -258,6 +263,10 @@
             <section class="content-section settings-section">
               <div class="section-heading"><div><p class="eyebrow">UPDATE HISTORY</p><h2>アップデート履歴</h2></div></div>
               <ol class="update-history">
+                <li><time datetime="2026-12-20">2026-12-20</time><div>
+                  <strong>テスト記録に偏差値を追加</strong>
+                  <span>平均点と満点を入力した目安計算、およびテスト名と教科ごとの点数分布から偏差値を表示しました</span>
+                </div></li>
                 <li><time datetime="2026-11-16">2026-12-14</time><div>
                   <strong>編集可能部分の追加</strong>
                   <span>テスト記録と勉強時間を編集できるようにしました</span>
@@ -311,6 +320,6 @@
         </nav>
       </div>
     </div>
-    <script src="./app.js?v=6" defer></script>
+    <script src="./app.js?v=8" defer></script>
   </body>
 </html>
