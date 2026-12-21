@@ -99,17 +99,8 @@ function activeRecords(collection) {
 }
 
 function calculateDeviation(record, records) {
-  const averageScore = Number(record.averageScore);
-  const fullScore = Number(record.fullScore);
   const score = Number(record.score);
-  if (
-    Number.isFinite(averageScore) &&
-    Number.isFinite(fullScore) &&
-    averageScore >= 0 &&
-    fullScore > averageScore
-  ) {
-    return 50 + (10 * (score - averageScore) / (fullScore - averageScore));
-  }
+  if (!Number.isFinite(score)) return null;
 
   const exam = String(record.exam || "").trim();
   const subject = String(record.subject || "").trim();
@@ -120,13 +111,35 @@ function calculateDeviation(record, records) {
     )
     .map((item) => Number(item.score))
     .filter(Number.isFinite);
-  if (scores.length < 2) return 50;
 
-  const mean = scores.reduce((sum, score) => sum + score, 0) / scores.length;
-  const variance = scores.reduce((sum, score) => sum + ((score - mean) ** 2), 0) / scores.length;
-  const standardDeviation = Math.sqrt(variance);
-  if (standardDeviation === 0) return 50;
-  return 50 + (10 * (Number(record.score) - mean) / standardDeviation);
+  if (scores.length >= 2) {
+    const mean = scores.reduce((sum, value) => sum + value, 0) / scores.length;
+    const variance = scores.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / scores.length;
+    const standardDeviation = Math.sqrt(variance);
+    return standardDeviation === 0 ? 50 : 50 + (10 * (score - mean) / standardDeviation);
+  }
+
+  const averageScore = record.averageScore === null || record.averageScore === undefined || record.averageScore === ""
+    ? null
+    : Number(record.averageScore);
+  const fullScore = record.fullScore === null || record.fullScore === undefined || record.fullScore === ""
+    ? null
+    : Number(record.fullScore);
+  if (
+    averageScore !== null &&
+    fullScore !== null &&
+    Number.isFinite(averageScore) &&
+    Number.isFinite(fullScore) &&
+    averageScore >= 0 &&
+    fullScore > averageScore
+  ) {
+    return 50 + (10 * (score - averageScore) / (fullScore - averageScore));
+  }
+  return null;
+}
+
+function formatDeviation(value) {
+  return Number.isFinite(value) ? value.toFixed(1) : "--";
 }
 
 function escapeHtml(value) {
@@ -222,21 +235,27 @@ function renderTests() {
   document.querySelector("#test-results").innerHTML = visibleTests.length
     ? visibleTests.map((record) => `
       <tr>
-        <td>${escapeHtml(record.exam)}</td>
-        <td>${escapeHtml(record.subject)}</td>
         ${state.editingTestId === record.id
-          ? `<td><input class="record-edit-input test-score-cell" type="number" name="score" min="0" max="100" step="1" value="${escapeHtml(record.score)}" form="edit-test-${escapeHtml(record.id)}" required aria-label="点数"></td>
-             <td class="test-deviation-cell">${calculateDeviation(record, visibleTests).toFixed(1)}</td>
+          ? `<td><input class="record-edit-input test-text-cell" type="text" name="exam" value="${escapeHtml(record.exam)}" form="edit-test-${escapeHtml(record.id)}" aria-label="テスト名"></td>
+             <td><input class="record-edit-input test-text-cell" type="text" name="subject" value="${escapeHtml(record.subject)}" form="edit-test-${escapeHtml(record.id)}" required aria-label="教科"></td>
+             <td><input class="record-edit-input test-score-cell" type="number" name="score" min="0" max="100" step="1" value="${escapeHtml(record.score)}" form="edit-test-${escapeHtml(record.id)}" required aria-label="点数"></td>
+             <td><input class="record-edit-input" type="number" name="averageScore" min="0" max="1000" step="0.1" value="${escapeHtml(record.averageScore ?? "")}" form="edit-test-${escapeHtml(record.id)}" aria-label="平均点"></td>
+             <td><input class="record-edit-input" type="number" name="fullScore" min="1" max="1000" step="1" value="${escapeHtml(record.fullScore ?? "")}" form="edit-test-${escapeHtml(record.id)}" aria-label="満点"></td>
+             <td class="test-deviation-cell">${formatDeviation(calculateDeviation(record, visibleTests))}</td>
              <td><form id="edit-test-${escapeHtml(record.id)}" data-edit-test-form data-record-id="${escapeHtml(record.id)}" class="record-edit-actions">
                <button class="icon-button" type="submit">保存</button>
                <button class="icon-button" type="button" data-cancel-test-edit="${escapeHtml(record.id)}">取消</button>
              </form></td>`
-          : `<td class="test-score-cell">${escapeHtml(record.score)}<small>点</small></td>
-             <td class="test-deviation-cell">${calculateDeviation(record, visibleTests).toFixed(1)}</td>
-             <td><button class="icon-button record-edit-button" type="button" data-edit-test="${escapeHtml(record.id)}" aria-label="点数を編集">編集</button>
+          : `<td>${escapeHtml(record.exam)}</td>
+             <td>${escapeHtml(record.subject)}</td>
+             <td class="test-score-cell">${escapeHtml(record.score)}<small>点</small></td>
+             <td>${escapeHtml(record.averageScore ?? "—")}</td>
+             <td>${escapeHtml(record.fullScore ?? "—")}</td>
+             <td class="test-deviation-cell">${formatDeviation(calculateDeviation(record, visibleTests))}</td>
+             <td><button class="icon-button record-edit-button" type="button" data-edit-test="${escapeHtml(record.id)}" aria-label="記録を編集">編集</button>
                  <button class="icon-button" type="button" data-delete-test="${escapeHtml(record.id)}" aria-label="記録を削除">削除</button></td>`}
       </tr>`).join("")
-    : '<tr><td colspan="5" class="empty-state">テスト記録はまだありません。</td></tr>';
+    : '<tr><td colspan="7" class="empty-state">テスト記録はまだありません。</td></tr>';
 }
 
 function dateKey(year, month, day) {
@@ -330,19 +349,21 @@ function renderStudy() {
 
   const recentRecords = records.sort((left, right) =>
     right.date.localeCompare(left.date) || right.createdAt.localeCompare(left.createdAt)
-  ).slice(0, 50);
+  );
   document.querySelector("#study-results").innerHTML = recentRecords.length
     ? recentRecords.map((record) => `
       <tr>
-        <td>${formatDate(record.date)}</td>
-        <td>${escapeHtml(record.subject || "—")}</td>
         ${state.editingStudyId === record.id
-          ? `<td><input class="record-edit-input study-duration-cell" type="number" name="minutes" min="1" max="1440" step="1" value="${escapeHtml(record.minutes)}" form="edit-study-${escapeHtml(record.id)}" required aria-label="勉強時間（分）"></td>
+          ? `<td><input class="record-edit-input study-date-cell" type="date" name="date" value="${escapeHtml(record.date)}" form="edit-study-${escapeHtml(record.id)}" required aria-label="日付"></td>
+             <td><input class="record-edit-input test-text-cell" type="text" name="subject" value="${escapeHtml(record.subject || "")}" form="edit-study-${escapeHtml(record.id)}" aria-label="教科・内容"></td>
+             <td><input class="record-edit-input study-duration-cell" type="number" name="minutes" min="1" max="1440" step="1" value="${escapeHtml(record.minutes)}" form="edit-study-${escapeHtml(record.id)}" required aria-label="勉強時間（分）"></td>
              <td><form id="edit-study-${escapeHtml(record.id)}" data-edit-study-form data-record-id="${escapeHtml(record.id)}" class="record-edit-actions">
                <button class="icon-button" type="submit">保存</button>
                <button class="icon-button" type="button" data-cancel-study-edit="${escapeHtml(record.id)}">取消</button>
              </form></td>`
-          : `<td class="study-duration-cell">${formatStudyDuration(Number(record.minutes))}</td>
+          : `<td>${formatDate(record.date)}</td>
+             <td>${escapeHtml(record.subject || "—")}</td>
+             <td class="study-duration-cell">${formatStudyDuration(Number(record.minutes))}</td>
              <td><button class="icon-button record-edit-button" type="button" data-edit-study="${escapeHtml(record.id)}" aria-label="勉強時間を編集">編集</button>
                  <button class="icon-button" type="button" data-delete-study="${escapeHtml(record.id)}" aria-label="勉強時間の記録を削除">削除</button></td>`}
       </tr>`).join("")
@@ -562,7 +583,7 @@ function exportCsv(collection) {
         item.score,
         item.averageScore ?? "",
         item.fullScore ?? "",
-        calculateDeviation(item, records).toFixed(1),
+        formatDeviation(calculateDeviation(item, records)),
       ].map(csvEscape).join(",")
     )].join("\r\n");
     filename = "test_results.csv";
@@ -755,9 +776,28 @@ document.addEventListener("submit", (event) => {
   if (testForm) {
     event.preventDefault();
     const record = state.data.testResults.find((item) => item.id === testForm.dataset.recordId && !item.deletedAt);
-    const score = Number(new FormData(testForm).get("score"));
-    if (!record || !Number.isInteger(score) || score < 0 || score > 100) return;
+    const form = new FormData(testForm);
+    const exam = String(form.get("exam") || "").trim();
+    const subject = String(form.get("subject") || "").trim();
+    const score = Number(form.get("score"));
+    const averageScoreValue = String(form.get("averageScore") || "").trim();
+    const fullScoreValue = String(form.get("fullScore") || "").trim();
+    const averageScore = averageScoreValue === "" ? null : Number(averageScoreValue);
+    const fullScore = fullScoreValue === "" ? null : Number(fullScoreValue);
+    if (
+      !record ||
+      !subject ||
+      !Number.isInteger(score) ||
+      score < 0 ||
+      score > 100 ||
+      (averageScore !== null && (!Number.isFinite(averageScore) || averageScore < 0 || averageScore > 1000)) ||
+      (fullScore !== null && (!Number.isInteger(fullScore) || fullScore < 1 || fullScore > 1000))
+    ) return;
+    record.exam = exam;
+    record.subject = subject;
     record.score = score;
+    record.averageScore = averageScore;
+    record.fullScore = fullScore;
     record.updatedAt = new Date().toISOString();
     state.editingTestId = null;
     persistAndRender();
@@ -768,8 +808,13 @@ document.addEventListener("submit", (event) => {
   if (studyForm) {
     event.preventDefault();
     const record = state.data.studyRecords.find((item) => item.id === studyForm.dataset.recordId && !item.deletedAt);
-    const minutes = Number(new FormData(studyForm).get("minutes"));
-    if (!record || !Number.isInteger(minutes) || minutes < 1 || minutes > 1440) return;
+    const form = new FormData(studyForm);
+    const date = String(form.get("date") || "");
+    const subject = String(form.get("subject") || "").trim();
+    const minutes = Number(form.get("minutes"));
+    if (!record || !isValidDateKey(date) || !Number.isInteger(minutes) || minutes < 1 || minutes > 1440) return;
+    record.date = date;
+    record.subject = subject;
     record.minutes = minutes;
     record.updatedAt = new Date().toISOString();
     state.editingStudyId = null;

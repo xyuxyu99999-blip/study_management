@@ -566,6 +566,14 @@ th {
   font-size: 12px;
 }
 
+.record-edit-input.test-text-cell {
+  width: 120px;
+}
+
+.record-edit-input.study-date-cell {
+  width: 140px;
+}
+
 .record-edit-input.test-score-cell {
   color: var(--amber);
 }
