@@ -497,9 +497,9 @@ async function showReminder(todo, daysUntilDue) {
 
   if ("serviceWorker" in navigator) {
     const registration = await navigator.serviceWorker.ready;
-    await registration.showNotification("Study Desk：期限のお知らせ", options);
+    await registration.showNotification("Study Desk(仮)：期限のお知らせ", options);
   } else {
-    new Notification("Study Desk：期限のお知らせ", options);
+    new Notification("Study Desk(仮)：期限のお知らせ", options);
   }
 }
 
