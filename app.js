@@ -1,6 +1,13 @@
 const STORAGE_KEY = "study-management-data-v1";
 const SETTINGS_KEY = "study-management-settings-v1";
 const WEEKDAYS = ["月", "火", "水", "木", "金", "土", "日"];
+const TODO_TYPES = {
+  assignment: "課題",
+  test: "テスト",
+  submission: "提出物",
+  review: "復習",
+  other: "その他",
+};
 const state = {
   page: "home",
   month: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -37,7 +44,10 @@ function loadData() {
     return {
       testResults: normalizeRecords(Array.isArray(stored.testResults) ? stored.testResults : []),
       studyRecords: normalizeRecords(Array.isArray(stored.studyRecords) ? stored.studyRecords : []),
-      todos: normalizeRecords(Array.isArray(stored.todos) ? stored.todos : []),
+      todos: normalizeRecords(Array.isArray(stored.todos) ? stored.todos : []).map((todo) => ({
+        ...todo,
+        type: Object.hasOwn(TODO_TYPES, todo.type) ? todo.type : "other",
+      })),
     };
   } catch {
     return { testResults: [], studyRecords: [], todos: [] };
@@ -379,6 +389,9 @@ function renderTodos() {
         ${state.editingTodoId === todo.id
           ? `<form class="todo-edit-form" data-edit-todo-form data-todo-id="${escapeHtml(todo.id)}">
               <label>タスク<input name="task" type="text" value="${escapeHtml(todo.task)}" required></label>
+              <label>種類<select name="type">
+                ${Object.entries(TODO_TYPES).map(([value, label]) => `<option value="${value}" ${todo.type === value ? "selected" : ""}>${label}</option>`).join("")}
+              </select></label>
               <label>範囲<input name="scope" type="text" value="${escapeHtml(todo.scope || "")}"></label>
               <label>期限<input name="dueDate" type="date" value="${escapeHtml(todo.dueDate || "")}"></label>
               <div class="todo-edit-actions">
@@ -386,7 +399,7 @@ function renderTodos() {
                 <button class="secondary-button" type="button" data-cancel-todo-edit="${escapeHtml(todo.id)}">キャンセル</button>
               </div>
             </form>`
-          : `<div class="todo-copy"><strong>${escapeHtml(todo.task)}</strong>${todo.scope ? `<span class="todo-scope">範囲：${escapeHtml(todo.scope)}</span>` : ""}${todo.dueDate ? `<time>${formatDate(todo.dueDate, true)}</time>` : ""}</div>
+          : `<div class="todo-copy"><strong>${escapeHtml(todo.task)}</strong><span class="todo-type-badge todo-type-${escapeHtml(todo.type)}">${escapeHtml(TODO_TYPES[todo.type] || TODO_TYPES.other)}</span>${todo.scope ? `<span class="todo-scope">範囲：${escapeHtml(todo.scope)}</span>` : ""}${todo.dueDate ? `<time>${formatDate(todo.dueDate, true)}</time>` : ""}</div>
             <div class="todo-actions">
               <button class="icon-button todo-edit-button" type="button" data-edit-todo="${escapeHtml(todo.id)}" aria-label="タスクを編集">編集</button>
               <button class="icon-button" type="button" data-delete-todo="${escapeHtml(todo.id)}" aria-label="タスクを削除">削除</button>
@@ -428,7 +441,7 @@ function renderCalendar() {
     const isToday = dateKey === todayKey;
     const weekend = dayDate.getDay() === 6 ? "saturday" : dayDate.getDay() === 0 ? "sunday" : "";
     const entries = (tasksByDate.get(dateKey) || []).map((todo) => `
-      <span class="calendar-task ${todo.done ? "is-done" : ""}">${todo.done ? "✓ " : ""}${escapeHtml(todo.task)}${todo.scope ? `<small>範囲：${escapeHtml(todo.scope)}</small>` : ""}</span>`).join("");
+      <span class="calendar-task todo-type-${escapeHtml(todo.type)} ${todo.done ? "is-done" : ""}">${todo.done ? "✓ " : ""}${escapeHtml(todo.task)}${todo.scope ? `<small>範囲：${escapeHtml(todo.scope)}</small>` : ""}</span>`).join("");
     return `<div class="calendar-day ${inMonth ? "" : "outside-month"} ${weekend} ${isToday ? "is-today" : ""}" role="gridcell"${isToday ? ' aria-current="date"' : ""}>
       <span class="calendar-date${isToday ? " is-today" : ""}"><span class="calendar-date-number">${dayDate.getDate()}</span></span>${entries}
     </div>`;
@@ -763,6 +776,7 @@ document.querySelector("#todo-form").addEventListener("submit", (event) => {
   if (!task) return;
   state.data.todos.push(createRecord({
     task,
+    type: Object.hasOwn(TODO_TYPES, String(form.get("type") || "")) ? String(form.get("type")) : "other",
     scope: String(form.get("scope") || "").trim(),
     dueDate: String(form.get("dueDate") || ""),
     done: false,
@@ -831,6 +845,7 @@ document.addEventListener("submit", (event) => {
   const task = String(form.get("task") || "").trim();
   if (!task) return;
   todo.task = task;
+  todo.type = Object.hasOwn(TODO_TYPES, String(form.get("type") || "")) ? String(form.get("type")) : "other";
   todo.scope = String(form.get("scope") || "").trim();
   todo.dueDate = String(form.get("dueDate") || "");
   todo.updatedAt = new Date().toISOString();

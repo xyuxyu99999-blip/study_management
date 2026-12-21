@@ -1,0 +1,38 @@
+name: 不具合の報告
+description: アプリの不具合を報告する
+title: "[不具合] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 発生した問題
+      description: 何が起きたかを具体的に記入してください。
+      placeholder: 例：タスクを追加しても一覧に表示されない
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      description: 問題を再現するための操作を順番に記入してください。
+      placeholder: |
+        1. ToDoリストを開く
+        2. タスクを入力する
+        3. 「追加する」を押す
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待した動作
+      description: 本来どのように動くと思ったかを記入してください。
+    validations:
+      required: false
+  - type: textarea
+    id: environment
+    attributes:
+      label: 利用環境
+      description: 分かる範囲でブラウザーや端末を記入してください。
+      placeholder: 例：Chrome、Windows 11
+    validations:
+      required: false

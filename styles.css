@@ -451,6 +451,7 @@ h1 {
 }
 
 .entry-form input,
+.entry-form select,
 .select-label select {
   width: 100%;
   min-height: 43px;
@@ -459,6 +460,10 @@ h1 {
   border-radius: 3px;
   color: var(--ink);
   background: #fff;
+}
+
+.entry-form select {
+  font-weight: 400;
 }
 
 .entry-form input::placeholder {
@@ -765,7 +770,7 @@ th {
 .todo-edit-form {
   display: grid;
   grid-column: 2 / -1;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(130px, 190px) auto;
+  grid-template-columns: minmax(0, 1fr) 110px minmax(0, 1fr) minmax(130px, 190px) auto;
   align-items: end;
   gap: 9px;
 }
@@ -778,7 +783,8 @@ th {
   font-weight: 700;
 }
 
-.todo-edit-form input {
+.todo-edit-form input,
+.todo-edit-form select {
   width: 100%;
   min-height: 38px;
   padding: 7px 9px;
@@ -851,6 +857,14 @@ th {
 .todo-copy strong {
   overflow-wrap: anywhere;
   font-size: 14px;
+}
+
+.todo-type-badge {
+  width: fit-content;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .todo-row.is-done .todo-copy strong {
@@ -1006,6 +1020,36 @@ th {
   color: var(--muted);
   background: #edf0ed;
   text-decoration: line-through;
+}
+
+.todo-type-assignment {
+  border-color: #397fa8;
+  color: #245d7d;
+  background: #e8f1f8;
+}
+
+.todo-type-test {
+  border-color: #b94f46;
+  color: #8f3b34;
+  background: #faeae6;
+}
+
+.todo-type-submission {
+  border-color: #bc7b1d;
+  color: #85560d;
+  background: #fff3d6;
+}
+
+.todo-type-review {
+  border-color: #4a8f72;
+  color: #2f6753;
+  background: #e4f1ec;
+}
+
+.todo-type-other {
+  border-color: #7a8982;
+  color: #526159;
+  background: #edf0ed;
 }
 
 .calendar-legend {
@@ -1173,6 +1217,13 @@ th {
 
 .settings-note {
   margin: 0;
+}
+
+.feedback-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
 }
 
 .update-history {
@@ -1490,8 +1541,10 @@ html[data-theme="dark"] .mobile-nav {
 }
 
 html[data-theme="dark"] .entry-form input,
+html[data-theme="dark"] .entry-form select,
 html[data-theme="dark"] .select-label select,
 html[data-theme="dark"] .todo-edit-form input,
+html[data-theme="dark"] .todo-edit-form select,
 html[data-theme="dark"] .month-button,
 html[data-theme="dark"] .secondary-button,
 html[data-theme="dark"] .settings-control select,
@@ -1541,6 +1594,36 @@ html[data-theme="dark"] .calendar-task {
 
 html[data-theme="dark"] .calendar-task.is-done {
   color: var(--muted);
+  background: #303b37;
+}
+
+html[data-theme="dark"] .todo-type-assignment {
+  border-color: #73a9c9;
+  color: #b4d7e9;
+  background: #263b49;
+}
+
+html[data-theme="dark"] .todo-type-test {
+  border-color: #d47a72;
+  color: #f1b1aa;
+  background: #49302d;
+}
+
+html[data-theme="dark"] .todo-type-submission {
+  border-color: #d5aa62;
+  color: #f0c98a;
+  background: #463925;
+}
+
+html[data-theme="dark"] .todo-type-review {
+  border-color: #73b498;
+  color: #aad7c4;
+  background: #29473f;
+}
+
+html[data-theme="dark"] .todo-type-other {
+  border-color: #98a69f;
+  color: #c1cbc6;
   background: #303b37;
 }
 

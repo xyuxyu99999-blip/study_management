@@ -10,7 +10,7 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="./icon.svg">
-    <link rel="stylesheet" href="./styles.css?v=10">
+    <link rel="stylesheet" href="./styles.css?v=12">
     <title>Study Desk(仮)</title>
   </head>
   <body>
@@ -164,6 +164,15 @@
             <form class="entry-form" id="todo-form">
               <div class="form-heading"><span class="form-index">01</span><h2>タスクを追加</h2></div>
               <label class="date-label">件名 <input name="task" type="text" placeholder="例：数学の課題" required></label>
+                <label class="date-label">種類
+                  <select name="type">
+                    <option value="assignment">課題</option>
+                    <option value="test">テスト</option>
+                    <option value="submission">提出物</option>
+                    <option value="review">復習</option>
+                    <option value="other">その他</option>
+                  </select>
+                </label>
               <label class="date-label">範囲 <span>任意</span><input name="scope" type="text" placeholder="例：p.20〜25"></label>
               <label class="date-label">期限 <span>任意</span><input name="dueDate" type="date"></label>
               <button class="primary-button" type="submit">追加する <span aria-hidden="true">＋</span></button>
@@ -191,7 +200,13 @@
                 <button class="month-button" id="calendar-next" type="button" aria-label="次の月">→</button>
               </div>
               <div class="calendar-grid" id="calendar-grid" role="grid" aria-labelledby="calendar-title"></div>
-              <div class="calendar-legend"><span><i class="legend-dot open-dot"></i>未完了</span><span><i class="legend-dot done-dot"></i>完了</span></div>
+              <div class="calendar-legend">
+                <span><i class="legend-dot todo-type-assignment"></i>課題</span>
+                <span><i class="legend-dot todo-type-test"></i>テスト</span>
+                <span><i class="legend-dot todo-type-submission"></i>提出物</span>
+                <span><i class="legend-dot todo-type-review"></i>復習</span>
+                <span><i class="legend-dot todo-type-other"></i>その他</span>
+              </div>
             </section>
           </section>
 
@@ -231,6 +246,14 @@
                   </div>
                 </div>
                 <p class="settings-note">通知を受け取るにはブラウザーの許可が必要です。通知はこのアプリを開いている間に確認されます。アプリを閉じている間の通知は行われません。</p>
+              </div>
+            </section>
+            <section class="content-section settings-section">
+              <div class="section-heading"><div><p class="eyebrow">FEEDBACK</p><h2>ご意見・不具合の報告</h2></div></div>
+              <p class="settings-note">GitHubで不具合の報告や機能追加のリクエストを送れます。</p>
+              <div class="feedback-links">
+                <a class="secondary-button" href="https://github.com/xyuxyu99999-blip/study_management/issues/new?template=bug_report.yml" target="_blank" rel="noopener noreferrer">不具合を報告</a>
+                <a class="secondary-button" href="https://github.com/xyuxyu99999-blip/study_management/issues/new?template=feature_request.yml" target="_blank" rel="noopener noreferrer">機能をリクエスト</a>
               </div>
             </section>
             <section class="content-section settings-section">
