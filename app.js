@@ -293,26 +293,25 @@ function renderTests() {
              <td><input class="record-edit-input test-text-cell" type="text" name="subject" value="${escapeHtml(record.subject)}" form="edit-test-${escapeHtml(record.id)}" required aria-label="教科"></td>
              <td><input class="record-edit-input test-score-cell" type="number" name="score" min="0" max="100" step="1" value="${escapeHtml(record.score)}" form="edit-test-${escapeHtml(record.id)}" required aria-label="点数"></td>
              <td><input class="record-edit-input" type="number" name="averageScore" min="0" max="1000" step="0.1" value="${escapeHtml(record.averageScore ?? "")}" form="edit-test-${escapeHtml(record.id)}" aria-label="平均点"></td>
-             <td><input class="record-edit-input" type="number" name="fullScore" min="1" max="1000" step="1" value="${escapeHtml(record.fullScore ?? "")}" form="edit-test-${escapeHtml(record.id)}" aria-label="満点"></td>
-             <td><input class="record-edit-input" type="number" name="participantCount" min="1" max="100000" step="1" value="${escapeHtml(record.participantCount ?? "")}" form="edit-test-${escapeHtml(record.id)}" aria-label="受験者数"></td>
-             <td><input class="record-edit-input" type="number" name="rank" min="1" max="100000" step="1" value="${escapeHtml(record.rank ?? "")}" form="edit-test-${escapeHtml(record.id)}" aria-label="順位"></td>
              <td class="test-deviation-cell">${formatDeviation(calculateDeviation(record, visibleTests))}</td>
              <td><form id="edit-test-${escapeHtml(record.id)}" data-edit-test-form data-record-id="${escapeHtml(record.id)}" class="record-edit-actions">
-               <button class="icon-button" type="submit">保存</button>
-               <button class="icon-button" type="button" data-cancel-test-edit="${escapeHtml(record.id)}">取消</button>
+               <label>満点<input class="record-edit-input" type="number" name="fullScore" min="1" max="1000" step="1" value="${escapeHtml(record.fullScore ?? "")}" aria-label="満点"></label>
+               <label>順位<input class="record-edit-input" type="number" name="rank" min="1" max="100000" step="1" value="${escapeHtml(record.rank ?? "")}" aria-label="順位"></label>
+               <label>受験者数<input class="record-edit-input" type="number" name="participantCount" min="1" max="100000" step="1" value="${escapeHtml(record.participantCount ?? "")}" aria-label="受験者数"></label>
+               <span class="record-edit-buttons">
+                 <button class="icon-button" type="submit">保存</button>
+                 <button class="icon-button" type="button" data-cancel-test-edit="${escapeHtml(record.id)}">取消</button>
+               </span>
              </form></td>`
           : `<td>${escapeHtml(record.exam)}</td>
              <td>${escapeHtml(record.subject)}</td>
              <td class="test-score-cell">${escapeHtml(record.score)}<small>点</small></td>
              <td>${escapeHtml(record.averageScore ?? "—")}</td>
-             <td>${escapeHtml(record.fullScore ?? "—")}</td>
-             <td>${escapeHtml(record.participantCount ?? "—")}</td>
-             <td>${escapeHtml(record.rank ?? "—")}</td>
              <td class="test-deviation-cell">${formatDeviation(calculateDeviation(record, visibleTests))}</td>
              <td><button class="icon-button record-edit-button" type="button" data-edit-test="${escapeHtml(record.id)}" aria-label="記録を編集">編集</button>
                  <button class="icon-button" type="button" data-delete-test="${escapeHtml(record.id)}" aria-label="記録を削除">削除</button></td>`}
       </tr>`).join("")
-    : '<tr><td colspan="9" class="empty-state">テスト記録はまだありません。</td></tr>';
+    : '<tr><td colspan="6" class="empty-state">テスト記録はまだありません。</td></tr>';
 }
 
 function dateKey(year, month, day) {

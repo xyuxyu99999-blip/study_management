@@ -10,7 +10,7 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="./icon.svg">
-    <link rel="stylesheet" href="./styles.css?v=12">
+    <link rel="stylesheet" href="./styles.css?v=13">
     <title>Study Desk(仮)</title>
   </head>
   <body>
@@ -87,8 +87,8 @@
                 <label>満点（任意）<input name="fullScore" type="number" min="1" max="1000" step="1" value="100" placeholder="例：100"></label>
               </div>
               <div class="form-row">
-                <label>受験者数（任意）<input name="participantCount" type="number" min="1" max="100000" step="1" placeholder="例：300"></label>
                 <label>順位（任意）<input name="rank" type="number" min="1" max="100000" step="1" placeholder="例：30"></label>
+                <label>受験者数（任意）<input name="participantCount" type="number" min="1" max="100000" step="1" placeholder="例：300"></label>
               </div>
               <button class="primary-button" type="submit">記録する <span aria-hidden="true">＋</span></button>
             </form>
@@ -105,7 +105,7 @@
               </div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>テスト</th><th>教科</th><th>点数</th><th>平均点</th><th>満点</th><th>受験者数</th><th>順位</th><th>偏差値</th><th><span class="visually-hidden">操作</span></th></tr></thead>
+                  <thead><tr><th>テスト</th><th>教科</th><th>点数</th><th>平均点</th><th>偏差値</th><th><span class="visually-hidden">操作</span></th></tr></thead>
                   <tbody id="test-results"></tbody>
                 </table>
               </div>
@@ -351,6 +351,6 @@
         </nav>
       </div>
     </div>
-    <script src="./app.js?v=10" defer></script>
+    <script src="./app.js?v=11" defer></script>
   </body>
 </html>
