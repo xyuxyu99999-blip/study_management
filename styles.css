@@ -116,6 +116,7 @@ select:focus-visible {
 
 .brand strong {
   font-size: 13px;
+  font-family: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
 }
 
 .brand small {
@@ -271,7 +272,7 @@ h2 {
 
 h1 {
   margin-bottom: 9px;
-  font-family: Georgia, "YU Gothic UI";
+  font-family: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
   font-size: 34px;
   font-weight: 600;
 }
@@ -1266,6 +1267,7 @@ th {
     display: flex;
     align-items: center;
     gap: 8px;
+    font-family: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
     font-size: 12px;
   }
 
