@@ -112,6 +112,26 @@ function calculateDeviation(record, records) {
   const score = Number(record.score);
   if (!Number.isFinite(score)) return null;
 
+  const participants = record.participantCount === null || record.participantCount === undefined || record.participantCount === ""
+    ? null
+    : Number(record.participantCount);
+  const rank = record.rank === null || record.rank === undefined || record.rank === ""
+    ? null
+    : Number(record.rank);
+  if (
+    participants !== null &&
+    rank !== null &&
+    Number.isInteger(participants) &&
+    Number.isInteger(rank) &&
+    participants >= 1 &&
+    rank >= 1 &&
+    rank <= participants
+  ) {
+    const percentile = (participants - rank + 0.5) / participants;
+    const zScore = inverseNormalCdf(percentile);
+    return 50 + (10 * zScore);
+  }
+
   const exam = String(record.exam || "").trim();
   const subject = String(record.subject || "").trim();
   const scores = records
@@ -150,6 +170,29 @@ function calculateDeviation(record, records) {
 
 function formatDeviation(value) {
   return Number.isFinite(value) ? value.toFixed(1) : "--";
+}
+
+function inverseNormalCdf(probability) {
+  if (!Number.isFinite(probability) || probability <= 0 || probability >= 1) return null;
+  const normalCdf = (value) => {
+    const sign = value < 0 ? -1 : 1;
+    const x = Math.abs(value) / Math.sqrt(2);
+    const coefficients = [1, 0.3275911];
+    const t = 1 / (1 + coefficients[1] * x);
+    const approximation =
+      1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t *
+      Math.exp(-x * x);
+    return 0.5 * (1 + sign * approximation);
+  };
+
+  let low = -8;
+  let high = 8;
+  for (let index = 0; index < 80; index += 1) {
+    const middle = (low + high) / 2;
+    if (normalCdf(middle) < probability) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
 }
 
 function escapeHtml(value) {
@@ -251,6 +294,8 @@ function renderTests() {
              <td><input class="record-edit-input test-score-cell" type="number" name="score" min="0" max="100" step="1" value="${escapeHtml(record.score)}" form="edit-test-${escapeHtml(record.id)}" required aria-label="点数"></td>
              <td><input class="record-edit-input" type="number" name="averageScore" min="0" max="1000" step="0.1" value="${escapeHtml(record.averageScore ?? "")}" form="edit-test-${escapeHtml(record.id)}" aria-label="平均点"></td>
              <td><input class="record-edit-input" type="number" name="fullScore" min="1" max="1000" step="1" value="${escapeHtml(record.fullScore ?? "")}" form="edit-test-${escapeHtml(record.id)}" aria-label="満点"></td>
+             <td><input class="record-edit-input" type="number" name="participantCount" min="1" max="100000" step="1" value="${escapeHtml(record.participantCount ?? "")}" form="edit-test-${escapeHtml(record.id)}" aria-label="受験者数"></td>
+             <td><input class="record-edit-input" type="number" name="rank" min="1" max="100000" step="1" value="${escapeHtml(record.rank ?? "")}" form="edit-test-${escapeHtml(record.id)}" aria-label="順位"></td>
              <td class="test-deviation-cell">${formatDeviation(calculateDeviation(record, visibleTests))}</td>
              <td><form id="edit-test-${escapeHtml(record.id)}" data-edit-test-form data-record-id="${escapeHtml(record.id)}" class="record-edit-actions">
                <button class="icon-button" type="submit">保存</button>
@@ -261,11 +306,13 @@ function renderTests() {
              <td class="test-score-cell">${escapeHtml(record.score)}<small>点</small></td>
              <td>${escapeHtml(record.averageScore ?? "—")}</td>
              <td>${escapeHtml(record.fullScore ?? "—")}</td>
+             <td>${escapeHtml(record.participantCount ?? "—")}</td>
+             <td>${escapeHtml(record.rank ?? "—")}</td>
              <td class="test-deviation-cell">${formatDeviation(calculateDeviation(record, visibleTests))}</td>
              <td><button class="icon-button record-edit-button" type="button" data-edit-test="${escapeHtml(record.id)}" aria-label="記録を編集">編集</button>
                  <button class="icon-button" type="button" data-delete-test="${escapeHtml(record.id)}" aria-label="記録を削除">削除</button></td>`}
       </tr>`).join("")
-    : '<tr><td colspan="7" class="empty-state">テスト記録はまだありません。</td></tr>';
+    : '<tr><td colspan="9" class="empty-state">テスト記録はまだありません。</td></tr>';
 }
 
 function dateKey(year, month, day) {
@@ -589,13 +636,15 @@ function exportCsv(collection) {
   let csv;
   let filename;
   if (collection === "testResults") {
-    csv = ["テスト,教科,点数,平均点,満点,偏差値", ...records.map((item) =>
+    csv = ["テスト,教科,点数,平均点,満点,受験者数,順位,偏差値", ...records.map((item) =>
       [
         item.exam,
         item.subject,
         item.score,
         item.averageScore ?? "",
         item.fullScore ?? "",
+        item.participantCount ?? "",
+        item.rank ?? "",
         formatDeviation(calculateDeviation(item, records)),
       ].map(csvEscape).join(",")
     )].join("\r\n");
@@ -656,6 +705,8 @@ async function importCsv(file, collection) {
       const score = Number(record["点数"] ?? record.score);
       const averageScore = Number(record["平均点"] ?? record.averageScore);
       const fullScore = Number(record["満点"] ?? record.fullScore);
+      const participantCount = Number(record["受験者数"] ?? record.participantCount);
+      const rank = Number(record["順位"] ?? record.rank);
       if (!record["教科"] && !record.subject) return null;
       return createRecord({
         exam: record["テスト"] ?? record.exam ?? "",
@@ -666,6 +717,12 @@ async function importCsv(file, collection) {
           : null,
         fullScore: record["満点"] !== undefined || record.fullScore !== undefined
           ? (Number.isFinite(fullScore) ? fullScore : null)
+          : null,
+        participantCount: record["受験者数"] !== undefined || record.participantCount !== undefined
+          ? (Number.isInteger(participantCount) ? participantCount : null)
+          : null,
+        rank: record["順位"] !== undefined || record.rank !== undefined
+          ? (Number.isInteger(rank) ? rank : null)
           : null,
       });
     }
@@ -712,14 +769,25 @@ document.querySelector("#test-form").addEventListener("submit", (event) => {
   if (!subject) return;
   const averageScoreValue = String(form.get("averageScore") || "").trim();
   const fullScoreValue = String(form.get("fullScore") || "").trim();
+  const participantCountValue = String(form.get("participantCount") || "").trim();
+  const rankValue = String(form.get("rank") || "").trim();
   const averageScore = averageScoreValue === "" ? null : Number(averageScoreValue);
   const fullScore = fullScoreValue === "" ? null : Number(fullScoreValue);
+  const participantCount = participantCountValue === "" ? null : Number(participantCountValue);
+  const rank = rankValue === "" ? null : Number(rankValue);
+  if (
+    (participantCount !== null && (!Number.isInteger(participantCount) || participantCount < 1 || participantCount > 100000)) ||
+    (rank !== null && (!Number.isInteger(rank) || rank < 1 || rank > 100000)) ||
+    (participantCount !== null && rank !== null && rank > participantCount)
+  ) return;
   state.data.testResults.push(createRecord({
     exam: String(form.get("exam") || "").trim(),
     subject,
     score: Number(form.get("score")),
     averageScore: Number.isFinite(averageScore) ? averageScore : null,
     fullScore: Number.isFinite(fullScore) ? fullScore : null,
+    participantCount: Number.isInteger(participantCount) ? participantCount : null,
+    rank: Number.isInteger(rank) ? rank : null,
   }));
   event.currentTarget.reset();
   persistAndRender();
@@ -796,8 +864,12 @@ document.addEventListener("submit", (event) => {
     const score = Number(form.get("score"));
     const averageScoreValue = String(form.get("averageScore") || "").trim();
     const fullScoreValue = String(form.get("fullScore") || "").trim();
+    const participantCountValue = String(form.get("participantCount") || "").trim();
+    const rankValue = String(form.get("rank") || "").trim();
     const averageScore = averageScoreValue === "" ? null : Number(averageScoreValue);
     const fullScore = fullScoreValue === "" ? null : Number(fullScoreValue);
+    const participantCount = participantCountValue === "" ? null : Number(participantCountValue);
+    const rank = rankValue === "" ? null : Number(rankValue);
     if (
       !record ||
       !subject ||
@@ -805,13 +877,18 @@ document.addEventListener("submit", (event) => {
       score < 0 ||
       score > 100 ||
       (averageScore !== null && (!Number.isFinite(averageScore) || averageScore < 0 || averageScore > 1000)) ||
-      (fullScore !== null && (!Number.isInteger(fullScore) || fullScore < 1 || fullScore > 1000))
+      (fullScore !== null && (!Number.isInteger(fullScore) || fullScore < 1 || fullScore > 1000)) ||
+      (participantCount !== null && (!Number.isInteger(participantCount) || participantCount < 1 || participantCount > 100000)) ||
+      (rank !== null && (!Number.isInteger(rank) || rank < 1 || rank > 100000)) ||
+      (participantCount !== null && rank !== null && rank > participantCount)
     ) return;
     record.exam = exam;
     record.subject = subject;
     record.score = score;
     record.averageScore = averageScore;
     record.fullScore = fullScore;
+    record.participantCount = participantCount;
+    record.rank = rank;
     record.updatedAt = new Date().toISOString();
     state.editingTestId = null;
     persistAndRender();
